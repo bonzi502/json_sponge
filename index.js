@@ -123,6 +123,7 @@ Project setting:
 /maps/krusty-krabs.glb
 /maps/bikini1.glb
 /maps/conch.glb
+/maps/bus.glb
 - Perch is a news fish reporter.
 - Plankton is a plankton tries to steal the Krabby Patty formula.
 - Squidward is a squid.
@@ -156,12 +157,12 @@ Do not make the caracters aligned in a line. They should be at random positions 
 {
   "createNPCS": {
     "count": 2,
-    "models": ["/npcs/fish1.glb", "/npcs/fish2.glb"],
+    "models": ["/npcs/fish1.glb", "/npcs/fish2.glb", "/npcs/fish3.glb", "/npcs/fish4.glb", "/npcs/fish5.glb"],
     "rangePos": 15,
     "wander": true
   }
 }
-
+Directory: /npcs/fish[1-5].glb
 3. Create traffic:
 {
   "createTraffic": {

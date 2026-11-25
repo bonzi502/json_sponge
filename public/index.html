@@ -20,7 +20,7 @@
     <div id="game" hidden></div>
 
     <div id="topbar">
-      <strong>3D Episode Generator</strong>
+      <strong>json-sponge</strong>
       <button id="togglePanel">Editor</button>
       <button id="resetScene">Reset</button>
     </div>
@@ -72,7 +72,7 @@
   {
     "createNPCS": {
       "count": 30,
-      "models": ["/npcs/fish1.glb", "/npcs/fish2.glb"],
+      "models": ["/npcs/fish1.glb", "/npcs/fish2.glb", "/npcs/fish3.glb", "/npcs/fish4.glb",  "/npcs/fish5.glb"],
       "rangePos": 50,
       "wander": true
     }
@@ -85,13 +85,17 @@
 {
     "createTraffic": {
       "cars": ["/cars/car1.glb", "/cars/car2.glb"],
-      "speed": 100,
+      "speed": 40,
       "count": 10
     }
   },
   {
     "target": "Spongebob",
     "text": "Sounds good. I will show you the way. Make your own episode!"
+    },
+  {
+      "target": "Squidward",
+      "text": "Interesting."
     }
 ]
 </textarea>
@@ -107,9 +111,10 @@
         Load map
       </button>
       <!--<h3>Character chat</h3>!-->
-      <label>Based off <a href="https://aisponge.net/">AI Sponge!</a></label>
+      <label>Based off <a href="https://aisponge.net/">AI Sponge!</a> <br> Version 1.01<br> All models belongs to their owners.</label>
+      <h1 style="text-align: center;">      <div id="status">Ready.</div><a href="changelog">Changelog</a></h1> 
+      
       <input id="chatCharacter" value="Alex" style="display: none;" />
-      <div id="status">Ready.</div>
     </div>
     <div id="chat" hidden>
       <div id="chatLog">Episode chat</div>

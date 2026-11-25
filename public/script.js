@@ -36,6 +36,7 @@
 ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣟⢿⣷⣾⣿⣿⡿⢿⣿⡗⣾⣾⣿⣿⠟⠹⣿⣿⡏⣿⣿⢿⣿⣏⣻⣿⣿⣶⣿⣿⣯⣿⣿⣮⣿⣿⡟⣿⣿⠸⣿⣾⣿⢿⣿⡿⣏⣿⡿⣿⣿⣷⡿⣧⣭⣼⣿⡿⢿⣿⣇⣿⣮⠿⣿⣷⣿⠟⣿⣿⣿⣶⣾⡏⣽⠿⣿⣿⡿⣾⣿⣿⣿⣽⣿⣾⣿⣿⣿⣿⣿⣿⣿⣏⠁⣛⣡⣾⣿⡏⣵⣿⣿⣿⠈⠉⠻⣭⠿⣿⣿⢿⣿⣿⣿⣿⣿⣿⣿⣿⠿⣿⣼⣿⣿⣷⣿⢿⣿⣿⣿⣿⣿⣿⡿⠟
 
 */
+const activeAudios = [];
       import * as THREE from "three";
       import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
       import RAPIER from "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/+esm";
@@ -386,9 +387,27 @@
       }
       async function makeTitleCard(text) {
         //document.addEventListener("DOMContentLoaded", () => {
+       // ukulele.pause();
+  //ukulele.currentTime = 0;
+        /*activeAudios.forEach(audio => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
+        
+        activeAudios.length = 0; // Clear the array
+        const ukulele = new Audio("./music/ukulele.mp3");
+        ukulele.volume = 0.4;
+        ukulele.loop = true;
+        activeAudios.push(ukulele);
+        ukulele.play();*/
+        const songs = ["help", "buddies", "dime"];
+        const song = new Audio(`./music/${songs[Math.floor(Math.random()*songs.length)]}.mp3`);
+        activeAudios.push(song);
+        song.play();
         const card = document.querySelector(".card");
         card.hidden = false;
         //card.classList.add('bright-end');
+        setTimeout(function(){
         card.animate(
           [
             { filter: "brightness(0)" }, // Start state
@@ -418,9 +437,22 @@
           setTimeout(function () {
             card.hidden = true;
             document.querySelector("#game").hidden = false;
+            activeAudios.forEach(audio => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
+        
+        activeAudios.length = 0; // Clear the array
+        const ukulele = new Audio("./music/ukulele.mp3");
+        ukulele.volume = 0.4;
+        ukulele.loop = true;
+        activeAudios.push(ukulele);
+        ukulele.play();
+        
           }, 1500);
         }, 2000);
         //});
+        }, 1500);
       }
 async function songTopic(src) {
   console.log('Loading:', src); // Check that the full file.garden URL prints here

@@ -769,6 +769,7 @@ async function songTopic(src) {
           }
 
           if (window.speak) {
+            /*
             const result = window.speak(text);
             if (result && typeof result.then === "function") {
               await result;
@@ -780,13 +781,42 @@ async function songTopic(src) {
                 ),
               );
             }
+            */
+            return new Promise((resolve, reject) => {
+    const audio = new Audio("fail.wav");
+
+    audio.addEventListener('ended', () => {
+      console.log('Audio ended!');
+      resolve();
+    });
+
+    audio.addEventListener('error', () => {
+      reject(new Error(`Audio Error (Code ${audio.error?.code}): Failed to load ${src}`));
+    });
+
+    audio.play().catch(reject);
+  });
           } else if ("speechSynthesis" in window) {
-            await new Promise((resolve) => {
-              const utterance = new SpeechSynthesisUtterance(text);
+            /*await new Promise((resolve) => {
+              /*const utterance = new SpeechSynthesisUtterance(text);
               utterance.onend = resolve;
               utterance.onerror = resolve;
-              speechSynthesis.speak(utterance);
-            });
+              speechSynthesis.speak(utterance);*/
+              await new Promise((resolve, reject) => {
+    const audio = new Audio("fail.wav");
+
+    audio.addEventListener('ended', () => {
+      console.log('Audio ended!');
+      resolve();
+    });
+
+    audio.addEventListener('error', () => {
+      reject(new Error(`Audio Error (Code ${audio.error?.code}): Failed to load ${src}`));
+    });
+
+    audio.play().catch(reject);
+  });
+           // });*/
           } else {
             await new Promise((resolve) =>
               setTimeout(

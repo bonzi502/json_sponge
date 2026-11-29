@@ -1,5 +1,369 @@
 [
   {
+    "id": "e2851d63-936e-41c7-8e8f-2fb776c0ddbe",
+    "title": "Squidward's Voice Dilemma 2",
+    "description": "[ONLY MADE WITH JSON]",
+    "commands": [
+      {
+        "title": "Squidward's Voice Dilemma 2"
+      },
+      {
+        "map": "/maps/krusty-krabs.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Perch",
+          "model": "/characters/perch.glb",
+          "position": [
+            5,
+            0,
+            3
+          ],
+          "scale": 1,
+          "prompt": "A friendly fish reporter.",
+          "fishaudio": "89ad149cdb9b432ead021c5bc60236c9"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Plankton",
+          "model": "/characters/plankton.glb",
+          "position": [
+            -4,
+            0,
+            -6
+          ],
+          "scale": 1,
+          "prompt": "A plankton who tries to steal the Krabby Patty formula.",
+          "fishaudio": "7c71952bfb624de1a54e6b47a04c4bff"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Mr. Krabs",
+          "model": "/characters/mr-krabs.glb",
+          "position": [
+            2,
+            0,
+            8
+          ],
+          "scale": 1,
+          "prompt": "A krab that owns the Krusty Krab.",
+          "fishaudio": "394d3112f0da41049c42177f3ca31c5a"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/characters/squidward.glb",
+          "position": [
+            -7,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "A squid who lost his voice.",
+          "fishaudio": ""
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward (Healed)",
+          "model": "/characters/squidward.glb",
+          "position": [
+            -7,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "A squid who lost his voice.",
+          "fishaudio": "faa6ab0c00e4476b84a9226326acedea"
+        }
+      },
+      {
+        "target": "Perch",
+        "text": "Hello Squidward, how are you today?"
+      },
+      {
+        "target": "Squidward",
+        "text": "I LOST MY VOICE"
+      },
+      {
+        "target": "Perch",
+        "text": "That's unfortunate! Maybe we can help you."
+      },
+      {
+        "target": "Squidward",
+        "text": "39 INFLATION AAAAAAAAAAAA"
+      },
+      {
+        "target": "Plankton",
+        "text": "Hey Squidward, you feel better now?"
+      },
+      {
+        "target": "Squidward (Healed)",
+        "text": "Yes"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "Finally."
+      }
+    ],
+    "createdAt": "2026-11-29T23:09:04.754Z"
+  },
+  {
+    "id": "6ac00d08-617b-4da1-a765-fff3e6e793a5",
+    "title": "Squidward's Voice Dilemma (Fixed)",
+    "description": "[ONLY MADE WITH JSON]",
+    "commands": [
+      {
+        "title": "Squidward's Voice Dilemma (Fixed)"
+      },
+      {
+        "map": "/maps/krusty-krabs.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Perch",
+          "model": "/characters/perch.glb",
+          "position": [
+            5,
+            0,
+            3
+          ],
+          "scale": 1,
+          "prompt": "A friendly fish reporter.",
+          "fishaudio": "89ad149cdb9b432ead021c5bc60236c9"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Plankton",
+          "model": "/characters/plankton.glb",
+          "position": [
+            -4,
+            0,
+            -6
+          ],
+          "scale": 1,
+          "prompt": "A plankton who tries to steal the Krabby Patty formula.",
+          "fishaudio": "7c71952bfb624de1a54e6b47a04c4bff"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Mr. Krabs",
+          "model": "/characters/mr-krabs.glb",
+          "position": [
+            2,
+            0,
+            8
+          ],
+          "scale": 1,
+          "prompt": "A krab that owns the Krusty Krab.",
+          "fishaudio": "394d3112f0da41049c42177f3ca31c5a"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/characters/squidward.glb",
+          "position": [
+            -7,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "A squid who lost his voice.",
+          "fishaudio": ""
+        }
+      },
+      {
+        "target": "Perch",
+        "text": "Hello Squidward, how are you today?"
+      },
+      {
+        "target": "Squidward",
+        "text": "I LOST MY VOICE"
+      },
+      {
+        "target": "Perch",
+        "text": "That's unfortunate! Maybe we can help you."
+      },
+      {
+        "target": "Squidward",
+        "text": "39 INFLATION AAAAAAAAAAAA"
+      },
+      {
+        "target": "Plankton",
+        "text": "Hey Squidward, I hear you have a problem."
+      },
+      {
+        "target": "Squidward",
+        "text": "I have diarrhea please wipe my ass"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "We need a solution for this!"
+      },
+      {
+        "target": "Squidward",
+        "text": "WE ARE IN THE BIG HOUSE"
+      },
+      {
+        "target": "Perch",
+        "text": "Let's get you to the doctor, Squidward."
+      },
+      {
+        "target": "Plankton",
+        "text": "Maybe I can use my formula to help?"
+      },
+      {
+        "target": "Squidward",
+        "text": "Hi! I'm Amanda! And I'm Wooly!"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "We have to get you back to the Krusty Krab!"
+      },
+      {
+        "target": "Squidward",
+        "text": "plankton Mr . Jr. ????????peeandpoomelo🇲🇹😭🇲🇹🇨🇵"
+      },
+      {
+        "target": "Perch",
+        "text": "That was weird, but let's keep going."
+      }
+    ],
+    "createdAt": "2026-11-29T23:06:27.306Z"
+  },
+  {
+    "id": "38890703-a967-4349-aca6-97573d48cafd",
+    "title": "Squidward's Voice Dilemma",
+    "description": "Squidward lost his voice, so now he can only talk \"I LOST MY VOICE\", \"39 INFLATION AAAAAAAAAAAA\", \"I have diarrhea please wipe my ass\", \"Hi! I'm Amanda! And I'm Wooly!\", \"plankton Mr . Jr. ????????peeandpoomelo🇲🇹😭🇲🇹🇨🇵\", and \"WE ARE IN THE BIG HOUSE\". They must have a conversation",
+    "commands": [
+      {
+        "title": "Squidward's Voice Dilemma"
+      },
+      {
+        "map": "/maps/krusty-krabs.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Perch",
+          "model": "/characters/perch.glb",
+          "position": [
+            5,
+            0,
+            3
+          ],
+          "scale": 1,
+          "prompt": "A friendly fish reporter.",
+          "fishaudio": "89ad149cdb9b432ead021c5bc60236c9"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Plankton",
+          "model": "/characters/plankton.glb",
+          "position": [
+            -4,
+            0,
+            -6
+          ],
+          "scale": 1,
+          "prompt": "A plankton who tries to steal the Krabby Patty formula.",
+          "fishaudio": "7c71952bfb624de1a54e6b47a04c4bff"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Mr. Krabs",
+          "model": "/characters/mr-krabs.glb",
+          "position": [
+            2,
+            0,
+            8
+          ],
+          "scale": 1,
+          "prompt": "A krab that owns the Krusty Krab.",
+          "fishaudio": "394d3112f0da41049c42177f3ca31c5a"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/npcs/fish1.glb",
+          "position": [
+            -7,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "A squid who lost his voice.",
+          "fishaudio": ""
+        }
+      },
+      {
+        "target": "Perch",
+        "text": "Hello Squidward, how are you today?"
+      },
+      {
+        "target": "Squidward",
+        "text": "I LOST MY VOICE"
+      },
+      {
+        "target": "Perch",
+        "text": "That's unfortunate! Maybe we can help you."
+      },
+      {
+        "target": "Squidward",
+        "text": "39 INFLATION AAAAAAAAAAAA"
+      },
+      {
+        "target": "Plankton",
+        "text": "Hey Squidward, I hear you have a problem."
+      },
+      {
+        "target": "Squidward",
+        "text": "I have diarrhea please wipe my ass"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "We need a solution for this!"
+      },
+      {
+        "target": "Squidward",
+        "text": "WE ARE IN THE BIG HOUSE"
+      },
+      {
+        "target": "Perch",
+        "text": "Let's get you to the doctor, Squidward."
+      },
+      {
+        "target": "Plankton",
+        "text": "Maybe I can use my formula to help?"
+      },
+      {
+        "target": "Squidward",
+        "text": "Hi! I'm Amanda! And I'm Wooly!"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "We have to get you back to the Krusty Krab!"
+      },
+      {
+        "target": "Squidward",
+        "text": "plankton Mr . Jr. ????????peeandpoomelo🇲🇹😭🇲🇹🇨🇵"
+      },
+      {
+        "target": "Perch",
+        "text": "That was weird, but let's keep going."
+      }
+    ],
+    "createdAt": "2026-11-29T23:04:11.842Z"
+  },
+  {
     "id": "49815afb-621c-4d88-88a5-81a5fc21ec36",
     "title": "Hello",
     "description": "[ONLY MADE WITH JSON]",

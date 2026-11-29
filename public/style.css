@@ -98,7 +98,7 @@
         align-items: center;
         padding: 0 12px;
         gap: 10px;
-        z-index: 5;
+        z-index: 10001;
         border-bottom: 1px solid #225759;
       }
       #topbar strong {
@@ -115,7 +115,7 @@
         border-radius: 8px;
         padding: 12px;
         overflow: auto;
-        z-index: 5;
+        z-index: 10001;
       }
       #panel h3 {
         margin: 12px 0 7px;
@@ -208,7 +208,7 @@
           -2px -2px 0 #000,
           0 4px 8px #000;
         pointer-events: none;
-        z-index: 10;
+        z-index: 10000;
       }
       body.json-playing #topbar,
       body.json-playing #panel,
@@ -291,4 +291,25 @@
       .dark-start.bright-end {
         filter: brightness(1); /* 1 is normal brightness (100%) */
       }
-    
+    .viewport {
+  display: flex;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: black; /* Fallback if screen is narrower than 4:3 */
+}
+
+.left-edge,
+.right-edge {
+  flex: 1; /* Automatically fills remaining space equally on both sides */
+  background-color: black;
+  z-index: 9999;
+}
+
+.screen {
+  height: 100%;
+  aspect-ratio: 4 / 3;
+  max-width: 100%; /* Prevents overflow on narrow/portrait screens */
+  background-color: #739aff; /* Replace with your screen background */
+  overflow: auto;
+}

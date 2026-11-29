@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>ai sponge but you have to do it with json</title>
+    <title>json-sponge</title>
 
   <link rel="stylesheet" href="style.css" />
   </head>
@@ -16,8 +16,15 @@
     <div class="card dark-start" image="cards/sprite_003.png" hidden>
       <p class="title">Card Content</p>
     </div>
+<div class="viewport">
+  <div class="left-edge"></div>
+  <main class="screen">
+    <!-- Your 4:3 content goes here -->
+        <div id="game" hidden></div>
+  </main>
+  <div class="right-edge"></div>
+</div>
 
-    <div id="game" hidden></div>
 
     <div id="topbar">
       <strong>json-sponge</strong>
@@ -104,10 +111,10 @@
         </button>
       </section>
 
-      <h3>Map</h3>
-      <label>Map GLB URL</label>
-      <input id="mapURL" placeholder="https://example.com/map.glb" />
-      <button id="loadMap" style="width: 100%; margin-top: 7px">
+      <!--<h3>Map</h3>
+      <label>Map GLB URL</label>!-->
+      <input id="mapURL" placeholder="https://example.com/map.glb" style="display: none;" />
+      <button id="loadMap" style="width: 100%; margin-top: 7px; display: none;">
         Load map
       </button>
       <!--<h3>Character chat</h3>!-->

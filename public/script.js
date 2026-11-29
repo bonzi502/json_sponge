@@ -49,6 +49,7 @@ const activeAudios = [];
       let npcs = [];
       let cars = [];
       let mapObject = null;
+      let mapPhysicsBody = null;
       let activeMode = "ai";
       let clock = new THREE.Clock();
       let cameraTarget = null;
@@ -88,7 +89,13 @@ const activeAudios = [];
         sun.position.set(20, 40, 10);
         sun.castShadow = true;
         scene.add(sun);
-
+/*const geometry = new THREE.SphereGeometry(1, 32, 32);
+const material = new THREE.MeshStandardMaterial({ 
+  color: 0x0077ff, 
+  roughness: 0.4 
+});
+const sphere = new THREE.Mesh(geometry, material);
+scene.add(sphere);*/
         const ground = new THREE.Mesh(
           new THREE.PlaneGeometry(2000, 2000),
           new THREE.MeshStandardMaterial({
@@ -166,6 +173,89 @@ const activeAudios = [];
             },
           );
         });
+      }
+
+      function collectColliderGeometry(root, rootLocal = false) {
+        root.updateMatrixWorld(true);
+        const rootInverse = rootLocal ? root.matrixWorld.clone().invert() : null;
+        const vertices = [];
+        const indices = [];
+        const point = new THREE.Vector3();
+        let vertexOffset = 0;
+
+        root.traverse((mesh) => {
+          const geometry = mesh.geometry;
+          const positions = geometry?.attributes?.position;
+          if (!mesh.isMesh || !positions) return;
+
+          const transform = rootLocal
+            ? rootInverse.clone().multiply(mesh.matrixWorld)
+            : mesh.matrixWorld;
+          const flipsWinding = transform.determinant() < 0;
+          for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(transform);
+            vertices.push(point.x, point.y, point.z);
+          }
+
+          const sourceIndices = geometry.index;
+          const availableCount = sourceIndices
+            ? sourceIndices.count
+            : positions.count;
+          const drawStart = Math.max(
+            0,
+            Math.floor(geometry.drawRange?.start || 0),
+          );
+          const requestedCount = geometry.drawRange?.count;
+          const drawCount = Number.isFinite(requestedCount)
+            ? Math.max(0, requestedCount)
+            : availableCount - drawStart;
+          const drawEnd = Math.min(availableCount, drawStart + drawCount);
+          const triangleEnd =
+            drawStart + Math.floor((drawEnd - drawStart) / 3) * 3;
+
+          for (let i = drawStart; i + 2 < triangleEnd; i += 3) {
+            const a = sourceIndices ? sourceIndices.getX(i) : i;
+            let b = sourceIndices ? sourceIndices.getX(i + 1) : i + 1;
+            let c = sourceIndices ? sourceIndices.getX(i + 2) : i + 2;
+            if (
+              a >= positions.count ||
+              b >= positions.count ||
+              c >= positions.count
+            ) {
+              continue;
+            }
+            if (flipsWinding) [b, c] = [c, b];
+            indices.push(vertexOffset + a, vertexOffset + b, vertexOffset + c);
+          }
+          vertexOffset += positions.count;
+        });
+
+        return {
+          vertices: new Float32Array(vertices),
+          indices: new Uint32Array(indices),
+        };
+      }
+
+      function createMapPhysicsBody(object) {
+        const geometry = collectColliderGeometry(object);
+        if (geometry.vertices.length < 9 || geometry.indices.length < 3) {
+          throw new Error("The map has no triangle geometry for collision.");
+        }
+
+        const body = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+        try {
+          const collider = RAPIER.ColliderDesc.trimesh(
+            geometry.vertices,
+            geometry.indices,
+          )
+            .setFriction(0.9)
+            .setRestitution(0.02);
+          world.createCollider(collider, body);
+          return body;
+        } catch (error) {
+          world.removeRigidBody(body);
+          throw new Error(`Could not build map hitboxes: ${error.message}`);
+        }
       }
 
       function randomPosition(range = 15) {
@@ -386,6 +476,8 @@ const activeAudios = [];
         }
       }
       async function makeTitleCard(text) {
+                const cardd = document.querySelector(".card");
+                    cardd.style.backgroundImage = `url('cards/sprite_${String(Math.floor(Math.random() * 24)).padStart(3, "0")}.png')`;
         //document.addEventListener("DOMContentLoaded", () => {
        // ukulele.pause();
   //ukulele.currentTime = 0;
@@ -400,6 +492,12 @@ const activeAudios = [];
         ukulele.loop = true;
         activeAudios.push(ukulele);
         ukulele.play();*/
+        document.querySelector("#game").hidden = true;        activeAudios.forEach(audio => {
+    audio.pause();
+    audio.currentTime = 0;
+  });
+        
+        activeAudios.length = 0;
         const songs = ["help", "buddies", "dime"];
         const song = new Audio(`./music/${songs[Math.floor(Math.random()*songs.length)]}.mp3`);
         activeAudios.push(song);
@@ -484,19 +582,72 @@ async function songTopic(src) {
         for (let i = 0; i < count; i++) {
           const model = models[Math.floor(Math.random() * models.length)];
           const car = await loadGLB(model);
-          car.position.set(-50, 0, Math.random() * 35 - 35 / 2);
-          car.rotation.y = 0;
-          car.userData.speed = speed * (0.8 + Math.random() * 0.4);
-          car.userData.startX = -50;
-          car.userData.endX = 50;
+          car.rotation.y = -Math.PI / 2;
           car.updateMatrixWorld(true);
-          const carSize = new THREE.Box3()
-            .setFromObject(car)
-            .getSize(new THREE.Vector3());
-          car.userData.hitRadius = Math.max(
-            1.35,
-            Math.max(carSize.x, carSize.z) * 0.5,
+          const colliderGeometry = collectColliderGeometry(car, true);
+          if (colliderGeometry.vertices.length < 12) {
+            throw new Error(`Car model "${model}" has no usable collision mesh.`);
+          }
+
+          let minY = Infinity;
+          for (let i = 1; i < colliderGeometry.vertices.length; i += 3) {
+            minY = Math.min(minY, colliderGeometry.vertices[i]);
+          }
+          if (!Number.isFinite(minY)) {
+            throw new Error(`Car model "${model}" has invalid collision geometry.`);
+          }
+
+          const laneX = Math.random() * 35 - 17.5;
+          const startZ = -50;
+          const startY = -minY;
+          const carSpeed = speed * (0.8 + Math.random() * 0.4);
+          car.position.set(laneX, startY, startZ);
+          car.updateMatrixWorld(true);
+
+          const body = world.createRigidBody(
+            RAPIER.RigidBodyDesc.dynamic()
+              .setTranslation(laneX, startY, startZ)
+              .setRotation({
+                x: car.quaternion.x,
+                y: car.quaternion.y,
+                z: car.quaternion.z,
+                w: car.quaternion.w,
+              })
+              .setCanSleep(false)
+              .setCcdEnabled(true)
+              .setLinearDamping(0.02)
+              .setAngularDamping(0.65),
           );
+
+          let collider;
+          try {
+            const colliderDesc = RAPIER.ColliderDesc.convexHull(
+              colliderGeometry.vertices,
+            );
+            if (!colliderDesc) {
+              throw new Error(`Could not build a collision hull for "${model}".`);
+            }
+            collider = world.createCollider(
+              colliderDesc
+                .setMass(40)
+                .setFriction(0.8)
+                .setRestitution(0.08),
+              body,
+            );
+            body.setLinvel({ x: 0, y: 0, z: carSpeed }, true);
+          } catch (error) {
+            world.removeRigidBody(body);
+            throw error;
+          }
+
+          car.userData.speed = carSpeed;
+          car.userData.startX = laneX;
+          car.userData.startY = startY;
+          car.userData.startZ = startZ;
+          car.userData.endZ = 100;
+          car.userData.startRotation = car.quaternion.clone();
+          car.userData.physicsBody = body;
+          car.userData.physicsCollider = collider;
           scene.add(car);
           cars.push(car);
           setTimeout(
@@ -511,10 +662,22 @@ async function songTopic(src) {
       }
 
       async function loadMap(url) {
+        const nextMap = await loadGLB(url);
+        nextMap.position.set(0, 0, 0);
+        scene.add(nextMap);
+
+        let nextPhysicsBody;
+        try {
+          nextPhysicsBody = createMapPhysicsBody(nextMap);
+        } catch (error) {
+          scene.remove(nextMap);
+          throw error;
+        }
+
         if (mapObject) scene.remove(mapObject);
-        mapObject = await loadGLB(url);
-        mapObject.position.set(0, 0, 0);
-        scene.add(mapObject);
+        if (mapPhysicsBody) world.removeRigidBody(mapPhysicsBody);
+        mapObject = nextMap;
+        mapPhysicsBody = nextPhysicsBody;
       }
       async function playYtAudio(url) {
         // 1. Dynamically create and append the container element
@@ -826,12 +989,36 @@ if (playPromise !== undefined) {
         }
       }
 
-      function updateCars(delta) {
+      function updateCars() {
         for (const car of cars) {
-          car.position.x += car.userData.speed * delta;
-          if (car.position.x > car.userData.endZ) {
-            car.position.x = car.userData.startZ;
+          const body = car.userData.physicsBody;
+          let position = body.translation();
+          if (position.z > car.userData.endZ) {
+            body.setTranslation(
+              {
+                x: car.userData.startX,
+                y: car.userData.startY,
+                z: car.userData.startZ,
+              },
+              true,
+            );
+            body.setRotation(
+              {
+                x: car.userData.startRotation.x,
+                y: car.userData.startRotation.y,
+                z: car.userData.startRotation.z,
+                w: car.userData.startRotation.w,
+              },
+              true,
+            );
+            body.setLinvel({ x: 0, y: 0, z: car.userData.speed }, true);
+            body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+            position = body.translation();
           }
+
+          const rotation = body.rotation();
+          car.position.set(position.x, position.y, position.z);
+          car.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
         }
       }
 
@@ -876,6 +1063,14 @@ if (playPromise !== undefined) {
           );
           character.body.setLinvel({ x: 0, y: 0, z: 0 }, true);
           character.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
+        }
+      }
+
+      function syncStandingCharactersFromPhysics() {
+        for (const character of characters.values()) {
+          if (character.object.userData.ragdolled) continue;
+          const position = character.body.translation();
+          character.object.position.set(position.x, position.y - 1, position.z);
         }
       }
 
@@ -940,20 +1135,28 @@ if (playPromise !== undefined) {
 
       function checkCarCollisions() {
         for (const car of cars) {
-          const hitRadius = (car.userData.hitRadius || 1.35) + 0.45;
           for (const character of characters.values()) {
             if (character.object.userData.ragdolled) continue;
-            const dx = character.object.position.x - car.position.x;
-            const dz = character.object.position.z - car.position.z;
-            if (dx * dx + dz * dz > hitRadius * hitRadius) continue;
+            let touching = false;
+            world.contactPair(
+              car.userData.physicsCollider,
+              character.collider,
+              () => (touching = true),
+            );
+            if (!touching) continue;
 
-            const direction = new THREE.Vector3(dx, 0, dz);
+            const velocity = car.userData.physicsBody.linvel();
+            const direction = new THREE.Vector3(
+              character.object.position.x - car.position.x,
+              0,
+              character.object.position.z - car.position.z,
+            );
             if (direction.lengthSq() < 0.0001)
-              direction.set(0, 0, Math.sign(car.userData.speed) || 1);
+              direction.set(velocity.x, 0, velocity.z);
             knockCharacterDown(
               character,
               direction,
-              Math.max(8, (car.userData.speed || 5) * 1.6),
+              Math.max(8, Math.hypot(velocity.x, velocity.z) * 1.6),
             );
           }
         }
@@ -992,9 +1195,10 @@ if (playPromise !== undefined) {
 
         updateCharacterBounces(delta);
         updateNPCs(delta);
-        updateCars(delta);
         syncStandingBodies();
         world?.step();
+        syncStandingCharactersFromPhysics();
+        updateCars();
         checkCharacterCollisions();
         checkCarCollisions();
         syncRagdolledCharacters();
@@ -1075,8 +1279,14 @@ if (playPromise !== undefined) {
         }
         characters.clear();
         npcs = [];
-        for (const car of cars) scene.remove(car);
+        for (const car of cars) {
+          scene.remove(car);
+          if (car.userData.physicsBody)
+            world.removeRigidBody(car.userData.physicsBody);
+        }
         cars = [];
+        if (mapPhysicsBody) world.removeRigidBody(mapPhysicsBody);
+        mapPhysicsBody = null;
         if (mapObject) scene.remove(mapObject);
         mapObject = null;
         status("Scene reset.");

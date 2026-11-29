@@ -128,17 +128,21 @@ Project setting:
 - Plankton is a plankton tries to steal the Krabby Patty formula.
 - Squidward is a squid.
 - Spongebob is the main character in the show.
+- Mr. krabs is a krab that owns the kursty krab.
 - The built-in character models:
 /characters/
 perch.glb
 plankton.glb
 and more
+for mr krabs:
+mr-krabs.glb
 do not always use those.
 - Fish Audio voice IDs, when needed, are configured for anyone.
 perch: 89ad149cdb9b432ead021c5bc60236c9
 plankton: 7c71952bfb624de1a54e6b47a04c4bff
 squidward: faa6ab0c00e4476b84a9226326acedea
 spongebob: 9845e056f37b470d9a1005e41c864e25
+mr. krabs: 394d3112f0da41049c42177f3ca31c5a
 
 Supported commands:
 
@@ -211,6 +215,8 @@ Rules:
 - Only include a Fish Audio voice ID if one is explicitly configured for that character; otherwise omit it.
 - Keep the episode suitable for a general audience.
 - Output valid JSON only.
+- Do not use "dialogue": {}. Use {"target": "Perch", text: "hello!"}
+- The characters must have a valid conversation (like talking more than 1 time in a episode.)
 `;
 
         const output = await readGroq(prompt, systemPrompt);

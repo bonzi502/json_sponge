@@ -54,6 +54,10 @@ const activeAudios = [];
       let clock = new THREE.Clock();
       let cameraTarget = null;
       let isPlayingJSON = false;
+      let isLiveActive = false;
+      let liveTimer = null;
+      let liveToken = 0;
+      const LIVE_ROTATION_MS = 30000;
       const cameraLookOffset = new THREE.Vector3(0, 1.5, 0);
       const cameraFollowOffset = new THREE.Vector3(10, 10.2, 3);
       const cameraLookMatrix = new THREE.Matrix4();
@@ -913,13 +917,241 @@ if (playPromise !== undefined) {
         console.warn("Unknown episode command:", command);
       }
 
-      async function playEpisode(commands) {
+      async function playEpisode(commands, shouldContinue = () => true) {
         if (!Array.isArray(commands))
           throw new Error("Episode must be a JSON array.");
 
         for (const command of commands) {
+          if (!shouldContinue()) break;
           await executeCommand(command);
         }
+      }
+
+      function titleFromCommands(commands) {
+        if (!Array.isArray(commands)) return "";
+        const titleCommand = commands.find(
+          (command) => typeof command?.title === "string",
+        );
+        return titleCommand?.title.trim() || "";
+      }
+
+      function syncSceneNameFromJSON(commands) {
+        if ($("sceneName").dataset.edited === "true") return;
+        try {
+          const parsed = commands || JSON.parse($("episodeJSON").value);
+          const title = titleFromCommands(parsed);
+          if (title) $("sceneName").value = title;
+        } catch {
+          // Keep the typed scene name while the JSON editor contains incomplete text.
+        }
+      }
+
+      async function requestPublicScene(url, options) {
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || "Public scene request failed.");
+        }
+        return data;
+      }
+
+      function renderPublicScenes(scenes) {
+        const list = $("publicSceneList");
+        list.replaceChildren();
+
+        if (!scenes.length) {
+          const empty = document.createElement("p");
+          empty.className = "scene-list-empty";
+          empty.textContent = "No public scenes yet. Publish one to start the library.";
+          list.appendChild(empty);
+          return;
+        }
+
+        for (const scene of scenes) {
+          const card = document.createElement("article");
+          card.className = "public-scene-card";
+
+          const title = document.createElement("strong");
+          title.textContent = scene.title;
+
+          const description = document.createElement("span");
+          description.className = "public-scene-description";
+          description.textContent = scene.description;
+
+          const created = document.createElement("span");
+          created.className = "public-scene-date";
+          created.textContent = new Date(scene.createdAt).toLocaleString();
+
+          const playButton = document.createElement("button");
+          playButton.type = "button";
+          playButton.textContent = "Play scene";
+          playButton.addEventListener("click", () => loadPublicScene(scene.id));
+
+          card.append(title, description, created, playButton);
+          list.appendChild(card);
+        }
+      }
+
+      async function refreshPublicScenes() {
+        try {
+          const data = await requestPublicScene("/api/scenes");
+          renderPublicScenes(data.scenes);
+        } catch (error) {
+          const list = $("publicSceneList");
+          list.replaceChildren();
+          const message = document.createElement("p");
+          message.className = "scene-list-empty";
+          message.textContent = error.message;
+          list.appendChild(message);
+        }
+      }
+
+      async function publishCurrentScene() {
+        if (isPlayingJSON || isLiveActive) {
+          status("Stop the current scene before publishing.");
+          return;
+        }
+
+        const button = $("publishScene");
+        button.disabled = true;
+        try {
+          const commands = JSON.parse($("episodeJSON").value);
+          const title =
+            $("sceneName").value.trim() || titleFromCommands(commands);
+          if (!title) throw new Error("Enter a scene name before publishing.");
+
+          const description =
+            $("prompt").value.trim() || "[ONLY MADE WITH JSON]";
+          const data = await requestPublicScene("/api/scenes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title, description, commands }),
+          });
+
+          $("sceneName").value = data.scene.title;
+          $("sceneName").dataset.edited = "true";
+          status(`Published "${data.scene.title}" to Public Scenes.`);
+          await refreshPublicScenes();
+        } catch (error) {
+          status("Could not publish scene: " + error.message);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function preparePublishedScene(scene) {
+        $("episodeJSON").value = JSON.stringify(scene.commands, null, 2);
+        $("sceneName").value = scene.title;
+        $("sceneName").dataset.edited = "true";
+        $("prompt").value =
+          scene.description === "[ONLY MADE WITH JSON]" ? "" : scene.description;
+        $("aiSection").style.display = "none";
+        $("jsonSection").style.display = "block";
+        activeMode = "json";
+      }
+
+      async function playPublishedScene(scene, { live = false, token = 0 } = {}) {
+        if (live && (!isLiveActive || token !== liveToken)) return;
+        if (!live && (isPlayingJSON || isLiveActive)) {
+          throw new Error("Stop the current playback before loading another scene.");
+        }
+
+        preparePublishedScene(scene);
+        $("resetScene").click();
+
+        if (!live) {
+          isPlayingJSON = true;
+          document.body.classList.add("json-playing");
+          $("playJSON").disabled = true;
+        }
+
+        try {
+          status(`Playing public scene: ${scene.title}`);
+          await playEpisode(
+            scene.commands,
+            live ? () => isLiveActive && token === liveToken : () => true,
+          );
+          if (!live || (isLiveActive && token === liveToken)) {
+            status(`Finished public scene: ${scene.title}`);
+          }
+        } finally {
+          if (!live) {
+            isPlayingJSON = false;
+            document.body.classList.remove("json-playing");
+            $("playJSON").disabled = false;
+          }
+        }
+      }
+
+      async function loadPublicScene(id) {
+        if (isPlayingJSON || isLiveActive) {
+          status("Stop the current playback before loading another scene.");
+          return;
+        }
+        try {
+          const data = await requestPublicScene(
+            `/api/scenes/${encodeURIComponent(id)}`,
+          );
+          await playPublishedScene(data.scene);
+        } catch (error) {
+          status("Could not load public scene: " + error.message);
+        }
+      }
+
+      async function playRandomScene() {
+        if (isPlayingJSON || isLiveActive) {
+          status("Stop the current playback before loading another scene.");
+          return;
+        }
+        try {
+          const data = await requestPublicScene("/api/scenes/random");
+          await playPublishedScene(data.scene);
+        } catch (error) {
+          status("Could not load a random scene: " + error.message);
+        }
+      }
+
+      function stopLive(message = "Live stopped.") {
+        isLiveActive = false;
+        liveToken += 1;
+        if (liveTimer) clearTimeout(liveTimer);
+        liveTimer = null;
+        document.body.classList.remove("live-playing");
+        $("liveControls").hidden = true;
+        $("toggleLive").textContent = "Start Live";
+        status(message);
+      }
+
+      async function runLiveCycle(token) {
+        if (!isLiveActive || token !== liveToken) return;
+        try {
+          const data = await requestPublicScene("/api/scenes/random");
+          if (!isLiveActive || token !== liveToken) return;
+          $("liveStatus").textContent = `LIVE · ${data.scene.title}`;
+          await playPublishedScene(data.scene, { live: true, token });
+        } catch (error) {
+          if (error.message.includes("No public scenes")) {
+            stopLive("No published scenes yet. Publish one to start Live.");
+            return;
+          }
+          status("Live scene error: " + error.message);
+        } finally {
+          if (isLiveActive && token === liveToken) {
+            $("liveStatus").textContent = "LIVE · next random scene in 30 seconds";
+            liveTimer = setTimeout(() => runLiveCycle(token), LIVE_ROTATION_MS);
+          }
+        }
+      }
+
+      function startLive() {
+        if (isLiveActive) return;
+        isLiveActive = true;
+        liveToken += 1;
+        document.body.classList.add("live-playing");
+        $("liveControls").hidden = false;
+        $("toggleLive").textContent = "Live is on";
+        $("liveStatus").textContent = "LIVE · choosing a public scene";
+        runLiveCycle(liveToken);
       }
 
       async function generateAI() {
@@ -938,6 +1170,8 @@ if (playPromise !== undefined) {
             throw new Error(data.error || "AI generation failed.");
 
           $("episodeJSON").value = JSON.stringify(data.episode, null, 2);
+          $("sceneName").dataset.edited = "false";
+          syncSceneNameFromJSON(data.episode);
           $("jsonSection").style.display = "block";
           $("aiSection").style.display = "none";
           activeMode = "json";
@@ -1256,6 +1490,27 @@ if (playPromise !== undefined) {
 
       $("generateAI").onclick = generateAI;
       $("playJSON").onclick = playJSON;
+      $("publishScene").onclick = publishCurrentScene;
+      $("randomScene").onclick = playRandomScene;
+      $("refreshScenes").onclick = refreshPublicScenes;
+      $("toggleLive").onclick = () => {
+        if (isLiveActive) stopLive();
+        else startLive();
+      };
+      $("stopLive").onclick = () => stopLive();
+      $("browseScenes").onclick = async () => {
+        $("panel").classList.remove("hidden");
+        $("sceneTools").scrollIntoView({ behavior: "smooth", block: "start" });
+        await refreshPublicScenes();
+      };
+      $("sceneName").addEventListener("input", () => {
+        $("sceneName").dataset.edited = "true";
+      });
+      $("episodeJSON").addEventListener("input", () => {
+        syncSceneNameFromJSON();
+      });
+      syncSceneNameFromJSON();
+      refreshPublicScenes();
 
       $("loadMap").onclick = async () => {
         try {

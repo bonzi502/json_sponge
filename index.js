@@ -1,11 +1,247 @@
 const express = require("express");
+const fs = require("fs");
 const path = require("path");
+const { randomUUID } = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+const PUBLIC_DIR = path.join(__dirname, "public");
+const PUBLIC_SCENES_FILE = path.join(__dirname, "data", "public-scenes.json");
 
 app.use(express.json({ limit: "2mb" }));
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(PUBLIC_DIR));
+
+let publicScenesCache = null;
+let publicScenesWriteQueue = Promise.resolve();
+
+async function getPublicScenes() {
+    if (publicScenesCache) return publicScenesCache;
+
+    try {
+        const contents = await fs.promises.readFile(PUBLIC_SCENES_FILE, "utf8");
+        const parsed = JSON.parse(contents);
+        if (!Array.isArray(parsed)) {
+            throw new Error("Public scene storage must contain a JSON array.");
+        }
+        publicScenesCache = parsed;
+    } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        publicScenesCache = [];
+    }
+
+    return publicScenesCache;
+}
+
+function savePublicScenes() {
+    publicScenesWriteQueue = publicScenesWriteQueue.catch(() => {}).then(async () => {
+        const scenes = await getPublicScenes();
+        await fs.promises.mkdir(path.dirname(PUBLIC_SCENES_FILE), { recursive: true });
+        const temporaryFile = `${PUBLIC_SCENES_FILE}.${process.pid}.tmp`;
+        await fs.promises.writeFile(
+            temporaryFile,
+            JSON.stringify(scenes, null, 2),
+            "utf8"
+        );
+        await fs.promises.rename(temporaryFile, PUBLIC_SCENES_FILE);
+    });
+
+    return publicScenesWriteQueue;
+}
+
+function sceneText(value, maxLength, label, required = false) {
+    if (value === undefined || value === null) {
+        if (required) throw new Error(`${label} is required.`);
+        return "";
+    }
+
+    if (typeof value !== "string") {
+        throw new Error(`${label} must be text.`);
+    }
+
+    const cleaned = value.trim();
+    if (required && !cleaned) throw new Error(`${label} is required.`);
+    if (cleaned.length > maxLength) {
+        throw new Error(`${label} must be ${maxLength} characters or fewer.`);
+    }
+    return cleaned;
+}
+
+function sceneNumber(value, fallback, min, max, label) {
+    if (value === undefined || value === null) return fallback;
+    const number = Number(value);
+    if (!Number.isFinite(number) || number < min || number > max) {
+        throw new Error(`${label} must be between ${min} and ${max}.`);
+    }
+    return number;
+}
+
+function sceneAsset(value, folders, label) {
+    if (typeof value !== "string") {
+        throw new Error(`${label} must be an app asset path.`);
+    }
+
+    const folderPattern = folders.join("|");
+    const pattern = new RegExp(`^/(?:${folderPattern})/[A-Za-z0-9._-]+\\.glb$`, "i");
+    const resolved = path.resolve(PUBLIC_DIR, `.${value}`);
+    if (
+        !pattern.test(value) ||
+        !resolved.startsWith(`${PUBLIC_DIR}${path.sep}`) ||
+        !fs.existsSync(resolved)
+    ) {
+        throw new Error(`${label} must point to an existing local GLB asset.`);
+    }
+
+    return value;
+}
+
+function normalizePublicSceneCommands(commands) {
+    if (!Array.isArray(commands) || commands.length === 0 || commands.length > 100) {
+        throw new Error("A public scene must contain between 1 and 100 commands.");
+    }
+
+    const allowedKeys = [
+        "title",
+        "map",
+        "createCharacter",
+        "createNPCS",
+        "createTraffic",
+        "target",
+        "text",
+        "wait",
+        "song",
+        "remove"
+    ];
+
+    const normalized = commands.map((command, index) => {
+        if (!command || typeof command !== "object" || Array.isArray(command)) {
+            throw new Error(`Command ${index + 1} must be an object.`);
+        }
+
+        const keys = Object.keys(command);
+        if (keys.some((key) => !allowedKeys.includes(key))) {
+            throw new Error(`Command ${index + 1} contains an unsupported field.`);
+        }
+
+        if (typeof command.title === "string") {
+            return { title: sceneText(command.title, 120, "Scene title", true) };
+        }
+
+        if (command.map !== undefined) {
+            return { map: sceneAsset(command.map, ["maps"], "Map") };
+        }
+
+        if (command.createCharacter !== undefined) {
+            const character = command.createCharacter;
+            if (!character || typeof character !== "object" || Array.isArray(character)) {
+                throw new Error(`Command ${index + 1} has invalid character data.`);
+            }
+            const position = character.position === undefined
+                ? [0, 0, 0]
+                : character.position;
+            if (
+                !Array.isArray(position) ||
+                position.length !== 3 ||
+                position.some((part) => !Number.isFinite(Number(part)) || Math.abs(Number(part)) > 100)
+            ) {
+                throw new Error(`Command ${index + 1} has an invalid character position.`);
+            }
+
+            const model = character.model || character.glb;
+            return {
+                createCharacter: {
+                    name: sceneText(character.name || "Character", 80, "Character name", true),
+                    model: sceneAsset(model, ["characters", "npcs"], "Character model"),
+                    position: position.map(Number),
+                    scale: sceneNumber(character.scale, 1, 0.1, 10, "Character scale"),
+                    prompt: sceneText(character.prompt || "", 2000, "Character prompt"),
+                    fishaudio: sceneText(character.fishaudio || "", 100, "Voice ID")
+                }
+            };
+        }
+
+        if (command.createNPCS !== undefined) {
+            const npcs = command.createNPCS;
+            if (!npcs || typeof npcs !== "object" || Array.isArray(npcs)) {
+                throw new Error(`Command ${index + 1} has invalid NPC data.`);
+            }
+            const models = npcs.models || npcs.glbs;
+            if (!Array.isArray(models) || models.length < 1 || models.length > 10) {
+                throw new Error(`Command ${index + 1} needs between 1 and 10 NPC models.`);
+            }
+
+            return {
+                createNPCS: {
+                    count: Math.floor(sceneNumber(npcs.count, 1, 1, 30, "NPC count")),
+                    models: models.map((model) => sceneAsset(model, ["npcs"], "NPC model")),
+                    rangePos: sceneNumber(npcs.rangePos, 15, 0, 50, "NPC range"),
+                    wander: Boolean(npcs.wander)
+                }
+            };
+        }
+
+        if (command.createTraffic !== undefined) {
+            const traffic = command.createTraffic;
+            if (!traffic || typeof traffic !== "object" || Array.isArray(traffic)) {
+                throw new Error(`Command ${index + 1} has invalid traffic data.`);
+            }
+            if (!Array.isArray(traffic.cars) || traffic.cars.length < 1 || traffic.cars.length > 5) {
+                throw new Error(`Command ${index + 1} needs between 1 and 5 car models.`);
+            }
+
+            return {
+                createTraffic: {
+                    cars: traffic.cars.map((car) => sceneAsset(car, ["cars"], "Car model")),
+                    speed: sceneNumber(traffic.speed, 5, 0, 100, "Traffic speed"),
+                    count: Math.floor(sceneNumber(traffic.count, 1, 1, 20, "Car count"))
+                }
+            };
+        }
+
+        if (typeof command.target === "string" && typeof command.text === "string") {
+            return {
+                target: sceneText(command.target, 80, "Dialogue target", true),
+                text: sceneText(command.text, 2000, "Dialogue text", true)
+            };
+        }
+
+        if (command.wait !== undefined) {
+            return { wait: Math.floor(sceneNumber(command.wait, 0, 0, 60000, "Wait")) };
+        }
+
+        if (command.song !== undefined) {
+            const song = sceneText(command.song, 1000, "Song", true);
+            if (
+                !/^https:\/\//i.test(song) &&
+                !/^\.?\/music\/[A-Za-z0-9._-]+\.mp3$/i.test(song)
+            ) {
+                throw new Error("Public scene songs must use HTTPS or a local music file.");
+            }
+            return { song };
+        }
+
+        if (typeof command.remove === "string") {
+            return { remove: sceneText(command.remove, 80, "Character name", true) };
+        }
+
+        throw new Error(`Command ${index + 1} is not supported in public scenes.`);
+    });
+
+    const serialized = JSON.stringify(normalized);
+    if (Buffer.byteLength(serialized, "utf8") > 512 * 1024) {
+        throw new Error("A public scene must be smaller than 512 KB.");
+    }
+
+    return normalized;
+}
+
+function publicSceneSummary(scene) {
+    return {
+        id: scene.id,
+        title: scene.title,
+        description: scene.description,
+        createdAt: scene.createdAt
+    };
+}
 
 const GROQ_API_KEY = process.env.GROQ_API_KEY;
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -95,6 +331,90 @@ app.get("/api/status", (req, res) => {
         groq: Boolean(GROQ_API_KEY),
         fishAudio: Boolean(FISH_API_KEY)
     });
+});
+
+// --------------------------------------------------
+// PUBLIC SCENES
+// --------------------------------------------------
+
+app.get("/api/scenes", async (req, res) => {
+    try {
+        const scenes = await getPublicScenes();
+        res.json({
+            success: true,
+            scenes: scenes.map(publicSceneSummary)
+        });
+    } catch (error) {
+        console.error("Public scene list error:", error);
+        sendError(res, 500, "Could not load public scenes.");
+    }
+});
+
+app.get("/api/scenes/random", async (req, res) => {
+    try {
+        const scenes = await getPublicScenes();
+        if (!scenes.length) {
+            return sendError(res, 404, "No public scenes have been published yet.");
+        }
+
+        const scene = scenes[Math.floor(Math.random() * scenes.length)];
+        res.json({ success: true, scene });
+    } catch (error) {
+        console.error("Random public scene error:", error);
+        sendError(res, 500, "Could not select a random public scene.");
+    }
+});
+
+app.get("/api/scenes/:id", async (req, res) => {
+    try {
+        const scenes = await getPublicScenes();
+        const scene = scenes.find((item) => item.id === req.params.id);
+        if (!scene) return sendError(res, 404, "Public scene not found.");
+        res.json({ success: true, scene });
+    } catch (error) {
+        console.error("Public scene error:", error);
+        sendError(res, 500, "Could not load the public scene.");
+    }
+});
+
+app.post("/api/scenes", async (req, res) => {
+    let commands;
+    let title;
+    let description;
+    try {
+        commands = normalizePublicSceneCommands(req.body?.commands);
+        const jsonTitle = commands.find((command) => command.title)?.title;
+        title = sceneText(req.body?.title || jsonTitle, 100, "Scene title", true);
+        description =
+            sceneText(req.body?.description || "", 2000, "Scene description") ||
+            "[ONLY MADE WITH JSON]";
+    } catch (error) {
+        return sendError(res, 400, error.message);
+    }
+
+    try {
+        const scenes = await getPublicScenes();
+        if (scenes.length >= 500) {
+            return sendError(res, 409, "The public scene library is full.");
+        }
+
+        const scene = {
+            id: randomUUID(),
+            title,
+            description,
+            commands,
+            createdAt: new Date().toISOString()
+        };
+        scenes.unshift(scene);
+        await savePublicScenes();
+        res.status(201).json({
+            success: true,
+            scene: publicSceneSummary(scene)
+        });
+    } catch (error) {
+        console.error("Publish public scene error:", error);
+        sendError(res, 500, "Could not publish this scene.");
+    }
 });
 
 // --------------------------------------------------

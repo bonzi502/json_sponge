@@ -28,8 +28,13 @@
 
     <div id="topbar">
       <strong>json-sponge</strong>
+      <button id="browseScenes">Scenes</button>
       <button id="togglePanel">Editor</button>
       <button id="resetScene">Reset</button>
+    </div>
+    <div id="liveControls" hidden>
+      <span id="liveStatus">Live scenes</span>
+      <button id="stopLive">Stop Live</button>
     </div>
 
     <div id="panel">
@@ -109,6 +114,21 @@
         <button id="playJSON" style="width: 100%; margin-top: 7px">
           Play JSON
         </button>
+      </section>
+
+      <section id="sceneTools">
+        <h3>Public scenes</h3>
+        <label for="sceneName">Scene name</label>
+        <input id="sceneName" maxlength="100" placeholder="Name this scene" />
+        <div class="row">
+          <button id="publishScene">Publish scene</button>
+          <button id="randomScene">Random scene</button>
+        </div>
+        <div class="row">
+          <button id="toggleLive">Start Live</button>
+          <button id="refreshScenes">Refresh list</button>
+        </div>
+        <div id="publicSceneList" aria-live="polite"></div>
       </section>
 
       <!--<h3>Map</h3>

@@ -1,1 +1,406 @@
-[]
+[
+  {
+    "id": "49815afb-621c-4d88-88a5-81a5fc21ec36",
+    "title": "Hello",
+    "description": "[ONLY MADE WITH JSON]",
+    "commands": [
+      {
+        "title": "Hello"
+      },
+      {
+        "map": "/maps/bikini1.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/characters/squidward.glb",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1,
+          "prompt": "You are Squidward, a grumpy squid.",
+          "fishaudio": "faa6ab0c00e4476b84a9226326acedea"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Spongebob",
+          "model": "/characters/spongebob.glb",
+          "position": [
+            6,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "You are Spongebob.",
+          "fishaudio": "9845e056f37b470d9a1005e41c864e25"
+        }
+      },
+      {
+        "createNPCS": {
+          "count": 30,
+          "models": [
+            "/npcs/fish1.glb",
+            "/npcs/fish2.glb",
+            "/npcs/fish3.glb",
+            "/npcs/fish4.glb",
+            "/npcs/fish5.glb"
+          ],
+          "rangePos": 50,
+          "wander": true
+        }
+      },
+      {
+        "target": "Squidward",
+        "text": "Hello! Let's take a look around."
+      },
+      {
+        "createTraffic": {
+          "cars": [
+            "/cars/car1.glb",
+            "/cars/car2.glb"
+          ],
+          "speed": 40,
+          "count": 10
+        }
+      },
+      {
+        "target": "Spongebob",
+        "text": "Sounds good. I will show you the way. Make your own episode!"
+      },
+      {
+        "target": "Squidward",
+        "text": "Interesting."
+      }
+    ],
+    "createdAt": "2026-11-29T14:15:24.058Z"
+  },
+  {
+    "id": "dd38bad7-7b49-49be-aa72-4872f2e4c58b",
+    "title": "Powers of 2 Showdown",
+    "description": "[ONLY MADE WITH JSON]",
+    "commands": [
+      {
+        "title": "Powers of 2 Showdown"
+      },
+      {
+        "map": "/maps/krusty-krabs.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Perch",
+          "model": "/characters/perch.glb",
+          "position": [
+            5,
+            0,
+            -3
+          ],
+          "scale": 1,
+          "prompt": "A friendly fish reporter.",
+          "fishaudio": "89ad149cdb9b432ead021c5bc60236c9"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Plankton",
+          "model": "/characters/plankton.glb",
+          "position": [
+            -4,
+            0,
+            7
+          ],
+          "scale": 1,
+          "prompt": "A mischievous plankton plotting to steal the Krabby Patty formula.",
+          "fishaudio": "7c71952bfb624de1a54e6b47a04c4bff"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/characters/squidward.glb",
+          "position": [
+            12,
+            0,
+            -9
+          ],
+          "scale": 1,
+          "prompt": "A grumpy squid with a passion for art.",
+          "fishaudio": "faa6ab0c00e4476b84a9226326acedea"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Spongebob",
+          "model": "/characters/spongebob.glb",
+          "position": [
+            -10,
+            0,
+            -12
+          ],
+          "scale": 1,
+          "prompt": "An enthusiastic sponge who loves adventure.",
+          "fishaudio": "9845e056f37b470d9a1005e41c864e25"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Mr. Krabs",
+          "model": "/characters/mr-krabs.glb",
+          "position": [
+            0,
+            0,
+            10
+          ],
+          "scale": 1,
+          "prompt": "A greedy crab who owns the Krusty Krab.",
+          "fishaudio": "394d3112f0da41049c42177f3ca31c5a"
+        }
+      },
+      {
+        "target": "Perch",
+        "text": "1"
+      },
+      {
+        "target": "Plankton",
+        "text": "2"
+      },
+      {
+        "target": "Squidward",
+        "text": "4"
+      },
+      {
+        "target": "Spongebob",
+        "text": "8"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "16"
+      },
+      {
+        "target": "Perch",
+        "text": "32"
+      },
+      {
+        "target": "Plankton",
+        "text": "64"
+      },
+      {
+        "target": "Squidward",
+        "text": "128"
+      },
+      {
+        "target": "Spongebob",
+        "text": "256"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "512"
+      },
+      {
+        "target": "Perch",
+        "text": "1024"
+      },
+      {
+        "target": "Plankton",
+        "text": "2048"
+      },
+      {
+        "target": "Squidward",
+        "text": "4096"
+      },
+      {
+        "target": "Spongebob",
+        "text": "8192"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "16384"
+      },
+      {
+        "target": "Perch",
+        "text": "32768"
+      },
+      {
+        "target": "Plankton",
+        "text": "65536"
+      },
+      {
+        "target": "Squidward",
+        "text": "131072"
+      },
+      {
+        "target": "Spongebob",
+        "text": "262144"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "524288"
+      },
+      {
+        "target": "Perch",
+        "text": "1048576"
+      },
+      {
+        "target": "Plankton",
+        "text": "2097152"
+      },
+      {
+        "target": "Squidward",
+        "text": "4194304"
+      },
+      {
+        "target": "Spongebob",
+        "text": "8388608"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "16777216"
+      },
+      {
+        "target": "Perch",
+        "text": "33554432"
+      },
+      {
+        "target": "Plankton",
+        "text": "67108864"
+      },
+      {
+        "target": "Squidward",
+        "text": "134217728"
+      },
+      {
+        "target": "Spongebob",
+        "text": "268435456"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "536870912"
+      },
+      {
+        "target": "Perch",
+        "text": "1073741824"
+      },
+      {
+        "target": "Plankton",
+        "text": "2147483648"
+      },
+      {
+        "target": "Squidward",
+        "text": "4294967296"
+      },
+      {
+        "target": "Spongebob",
+        "text": "8589934592"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "17179869184"
+      },
+      {
+        "target": "Perch",
+        "text": "34359738368"
+      },
+      {
+        "target": "Plankton",
+        "text": "68719476736"
+      },
+      {
+        "target": "Squidward",
+        "text": "137438953472"
+      },
+      {
+        "target": "Spongebob",
+        "text": "274877906944"
+      },
+      {
+        "target": "Mr. Krabs",
+        "text": "549755813888"
+      },
+      {
+        "target": "Perch",
+        "text": "1099511627776"
+      }
+    ],
+    "createdAt": "2026-11-29T14:11:15.487Z"
+  },
+  {
+    "id": "9a35e45e-4fe7-40c0-9d01-6860f9a52151",
+    "title": "Hello",
+    "description": "[ONLY MADE WITH JSON]",
+    "commands": [
+      {
+        "title": "Hello"
+      },
+      {
+        "map": "/maps/bikini1.glb"
+      },
+      {
+        "createCharacter": {
+          "name": "Squidward",
+          "model": "/characters/squidward.glb",
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "scale": 1,
+          "prompt": "You are Squidward, a grumpy squid.",
+          "fishaudio": "faa6ab0c00e4476b84a9226326acedea"
+        }
+      },
+      {
+        "createCharacter": {
+          "name": "Spongebob",
+          "model": "/characters/spongebob.glb",
+          "position": [
+            6,
+            0,
+            2
+          ],
+          "scale": 1,
+          "prompt": "You are Spongebob.",
+          "fishaudio": "9845e056f37b470d9a1005e41c864e25"
+        }
+      },
+      {
+        "createNPCS": {
+          "count": 30,
+          "models": [
+            "/npcs/fish1.glb",
+            "/npcs/fish2.glb",
+            "/npcs/fish3.glb",
+            "/npcs/fish4.glb",
+            "/npcs/fish5.glb"
+          ],
+          "rangePos": 50,
+          "wander": true
+        }
+      },
+      {
+        "target": "Squidward",
+        "text": "Hello! Let's take a look around."
+      },
+      {
+        "createTraffic": {
+          "cars": [
+            "/cars/car1.glb",
+            "/cars/car2.glb"
+          ],
+          "speed": 40,
+          "count": 10
+        }
+      },
+      {
+        "target": "Spongebob",
+        "text": "Sounds good. I will show you the way. Make your own episode!"
+      },
+      {
+        "target": "Squidward",
+        "text": "Interesting."
+      }
+    ],
+    "createdAt": "2026-11-29T14:00:19.253Z"
+  }
+]

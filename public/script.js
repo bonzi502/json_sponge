@@ -582,7 +582,7 @@ async function songTopic(src) {
         for (let i = 0; i < count; i++) {
           const model = models[Math.floor(Math.random() * models.length)];
           const car = await loadGLB(model);
-          car.rotation.y = -Math.PI / 2;
+          car.rotation.y = 0;
           car.updateMatrixWorld(true);
           const colliderGeometry = collectColliderGeometry(car, true);
           if (colliderGeometry.vertices.length < 12) {
@@ -597,16 +597,16 @@ async function songTopic(src) {
             throw new Error(`Car model "${model}" has invalid collision geometry.`);
           }
 
-          const laneX = Math.random() * 35 - 17.5;
-          const startZ = -50;
+          const laneZ = Math.random() * 35 - 17.5;
+          const startX = -50;
           const startY = -minY;
           const carSpeed = speed * (0.8 + Math.random() * 0.4);
-          car.position.set(laneX, startY, startZ);
+          car.position.set(startX, startY, laneZ);
           car.updateMatrixWorld(true);
 
           const body = world.createRigidBody(
             RAPIER.RigidBodyDesc.dynamic()
-              .setTranslation(laneX, startY, startZ)
+              .setTranslation(startX, startY, laneZ)
               .setRotation({
                 x: car.quaternion.x,
                 y: car.quaternion.y,
@@ -634,17 +634,17 @@ async function songTopic(src) {
                 .setRestitution(0.08),
               body,
             );
-            body.setLinvel({ x: 0, y: 0, z: carSpeed }, true);
+            body.setLinvel({ x: carSpeed, y: 0, z: 0 }, true);
           } catch (error) {
             world.removeRigidBody(body);
             throw error;
           }
 
           car.userData.speed = carSpeed;
-          car.userData.startX = laneX;
+          car.userData.startX = startX;
           car.userData.startY = startY;
-          car.userData.startZ = startZ;
-          car.userData.endZ = 100;
+          car.userData.startZ = laneZ;
+          car.userData.endX = 100;
           car.userData.startRotation = car.quaternion.clone();
           car.userData.physicsBody = body;
           car.userData.physicsCollider = collider;
@@ -993,7 +993,7 @@ if (playPromise !== undefined) {
         for (const car of cars) {
           const body = car.userData.physicsBody;
           let position = body.translation();
-          if (position.z > car.userData.endZ) {
+          if (position.x > car.userData.endX) {
             body.setTranslation(
               {
                 x: car.userData.startX,
@@ -1011,7 +1011,7 @@ if (playPromise !== undefined) {
               },
               true,
             );
-            body.setLinvel({ x: 0, y: 0, z: car.userData.speed }, true);
+            body.setLinvel({ x: car.userData.speed, y: 0, z: 0 }, true);
             body.setAngvel({ x: 0, y: 0, z: 0 }, true);
             position = body.translation();
           }

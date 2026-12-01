@@ -32,8 +32,13 @@
       <button id="togglePanel">Editor</button>
       <button id="resetScene">Reset</button>
     </div>
+    <div id="sceneNotice" aria-live="polite" hidden></div>
+    <div id="sceneEvidence" aria-label="Scene evidence" hidden></div>
     <div id="liveControls" hidden>
-      <span id="liveStatus">Live scenes</span>
+      <div>
+        <strong id="liveStatus">Live scenes</strong>
+        <div id="nextSceneStatus">Next scene: waiting</div>
+      </div>
       <button id="stopLive">Stop Live</button>
     </div>
 

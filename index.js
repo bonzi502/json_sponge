@@ -102,6 +102,7 @@ function normalizePublicSceneCommands(commands) {
     const allowedKeys = [
         "title",
         "map",
+        "evidence",
         "createCharacter",
         "createNPCS",
         "createTraffic",
@@ -128,6 +129,24 @@ function normalizePublicSceneCommands(commands) {
 
         if (command.map !== undefined) {
             return { map: sceneAsset(command.map, ["maps"], "Map") };
+        }
+
+        if (command.evidence !== undefined) {
+            const evidence = sceneText(command.evidence, 2000, "Evidence URL", true);
+            let url;
+            try {
+                url = new URL(evidence, "https://public-scenes.invalid");
+            } catch {
+                throw new Error(`Command ${index + 1} has an invalid evidence URL.`);
+            }
+            if (
+                !["http:", "https:"].includes(url.protocol) ||
+                url.username ||
+                url.password
+            ) {
+                throw new Error(`Command ${index + 1} has an invalid evidence URL.`);
+            }
+            return { evidence };
         }
 
         if (command.createCharacter !== undefined) {
@@ -357,7 +376,12 @@ app.get("/api/scenes/random", async (req, res) => {
             return sendError(res, 404, "No public scenes have been published yet.");
         }
 
-        const scene = scenes[Math.floor(Math.random() * scenes.length)];
+        const excludedId = String(req.query.exclude || "");
+        const candidates =
+            scenes.filter((scene) => scene.id !== excludedId).length > 0
+                ? scenes.filter((scene) => scene.id !== excludedId)
+                : scenes;
+        const scene = candidates[Math.floor(Math.random() * candidates.length)];
         res.json({ success: true, scene });
     } catch (error) {
         console.error("Random public scene error:", error);
@@ -516,7 +540,7 @@ Do nut put the title card after the map loads, should be before.
 e.g. plankton sings https://file.garden/admjlfLFIEinF_Vh/Your%20Favorite%20Martian%20-%20Friend%20Zone%20%5BOfficial%20Music%20Video%5D.mp3 (do not always use the example)
 Do not put the song at the start, put the song when all the characters, and npcs were created.
 Do not always use the {song} command.
-Do not always use it except when someone says "sings".
+Do not always use it except when their prompt includes "sings".
 8. Endless Traffic Jam
 {
     "endlessTraffic": {
@@ -527,6 +551,9 @@ Do not always use it except when someone says "sings".
 "delay": 1000
   },
   Do not always use that.
+9. Scene evidence (only when a real URL is supplied):
+{"evidence": "https://example.com/image.jpg"}
+The URL can point to an image or video. Never invent evidence URLs.
 Rules:
 - Create characters before their dialogue.
 - Dialogue targets must match character names; generated NPCs are named "NPC 1", "NPC 2", and so on.

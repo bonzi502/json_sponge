@@ -55,9 +55,11 @@ const activeAudios = [];
       let cameraTarget = null;
       let isPlayingJSON = false;
       let isLiveActive = false;
+      let liveCycleRunning = false;
       let liveTimer = null;
       let liveToken = 0;
-      const LIVE_ROTATION_MS = 300;
+      let sceneNoticeTimer = null;
+      const LIVE_ROTATION_MS = 30000;
       const cameraLookOffset = new THREE.Vector3(0, 1.5, 0);
       const cameraFollowOffset = new THREE.Vector3(10, 10.2, 3);
       const cameraLookMatrix = new THREE.Matrix4();
@@ -852,6 +854,66 @@ async function songTopic(src) {
         return data.text;
       }
 
+      function showSceneNotice(title) {
+        const notice = $("sceneNotice");
+        notice.textContent = `New scene made: ${title}`;
+        notice.hidden = false;
+        if (sceneNoticeTimer) clearTimeout(sceneNoticeTimer);
+        sceneNoticeTimer = setTimeout(() => {
+          notice.hidden = true;
+          sceneNoticeTimer = null;
+        }, 8000);
+      }
+
+      function hideSceneEvidence() {
+        const container = $("sceneEvidence");
+        const video = container.querySelector("video");
+        if (video) video.pause();
+        container.replaceChildren();
+        container.hidden = true;
+      }
+
+      function showSceneEvidence(source) {
+        hideSceneEvidence();
+        let url;
+        try {
+          url = new URL(String(source), location.href);
+        } catch {
+          status("Evidence must be an image or video URL.");
+          return;
+        }
+
+        if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) {
+          status("Evidence must use an HTTP or HTTPS URL.");
+          return;
+        }
+
+        const container = $("sceneEvidence");
+        const isVideo = /\.(mp4|webm|ogv|mov|m4v)$/i.test(url.pathname);
+        const media = document.createElement(isVideo ? "video" : "img");
+        media.src = url.href;
+        media.referrerPolicy = "no-referrer";
+        if (isVideo) {
+          media.controls = true;
+          media.muted = true;
+          media.loop = true;
+          media.autoplay = true;
+          media.playsInline = true;
+        } else {
+          media.alt = "Scene evidence";
+          media.loading = "eager";
+        }
+        media.addEventListener("error", () => {
+          if (media.parentElement !== container) return;
+          const message = document.createElement("span");
+          message.textContent = "Evidence media could not be loaded.";
+          container.replaceChildren(message);
+        }, { once: true });
+        container.appendChild(media);
+        container.hidden = false;
+        if (isVideo) media.play().catch(() => {});
+      }
+
       async function executeCommand(command) {
         if (command.createCharacter) {
           await createCharacter(command.createCharacter);
@@ -885,6 +947,11 @@ async function songTopic(src) {
 
         if (command.map) {
           await loadMap(command.map);
+          return;
+        }
+
+        if (command.evidence) {
+          showSceneEvidence(command.evidence);
           return;
         }
 
@@ -1061,6 +1128,7 @@ if (playPromise !== undefined) {
           $("sceneName").value = data.scene.title;
           $("sceneName").dataset.edited = "true";
           status(`Published "${data.scene.title}" to Public Scenes.`);
+          showSceneNotice(data.scene.title);
           await refreshPublicScenes();
         } catch (error) {
           status("Could not publish scene: " + error.message);
@@ -1088,6 +1156,7 @@ if (playPromise !== undefined) {
 
         preparePublishedScene(scene);
         $("resetScene").click();
+        showSceneNotice(scene.title);
 
         if (!live) {
           isPlayingJSON = true;
@@ -1149,16 +1218,34 @@ if (playPromise !== undefined) {
         document.body.classList.remove("live-playing");
         $("liveControls").hidden = true;
         $("toggleLive").textContent = "Start Live";
+        $("nextSceneStatus").textContent = "Next scene: —";
         status(message);
       }
 
-      async function runLiveCycle(token) {
+      async function runLiveCycle(token, queuedScene = null) {
         if (!isLiveActive || token !== liveToken) return;
+        liveCycleRunning = true;
+        let nextScene = null;
         try {
-          const data = await requestPublicScene("/api/scenes/random");
+          let scene = queuedScene;
+          if (!scene) {
+            const data = await requestPublicScene("/api/scenes/random");
+            scene = data.scene;
+          }
           if (!isLiveActive || token !== liveToken) return;
-          $("liveStatus").textContent = `LIVE · ${data.scene.title}`;
-          await playPublishedScene(data.scene, { live: true, token });
+          try {
+            const next = await requestPublicScene(
+              `/api/scenes/random?exclude=${encodeURIComponent(scene.id)}`,
+            );
+            nextScene = next.scene;
+          } catch (error) {
+            if (error.message.includes("No public scenes")) throw error;
+          }
+          if (!isLiveActive || token !== liveToken) return;
+          $("liveStatus").textContent = `LIVE · ${scene.title}`;
+          $("nextSceneStatus").textContent =
+            `Next scene: ${nextScene?.title || "random scene"}`;
+          await playPublishedScene(scene, { live: true, token });
         } catch (error) {
           if (error.message.includes("No public scenes")) {
             stopLive("No published scenes yet. Publish one to start Live.");
@@ -1166,15 +1253,24 @@ if (playPromise !== undefined) {
           }
           status("Live scene error: " + error.message);
         } finally {
+          liveCycleRunning = false;
           if (isLiveActive && token === liveToken) {
-            $("liveStatus").textContent = "LIVE · next random scene in 30 seconds";
-            liveTimer = setTimeout(() => runLiveCycle(token), LIVE_ROTATION_MS);
+            $("nextSceneStatus").textContent =
+              `Next scene: ${nextScene?.title || "random scene"} (in 30 seconds)`;
+            liveTimer = setTimeout(
+              () => runLiveCycle(token, nextScene),
+              LIVE_ROTATION_MS,
+            );
           }
         }
       }
 
       function startLive() {
         if (isLiveActive) return;
+        if (liveCycleRunning) {
+          status("Wait for the current live command to finish before restarting Live.");
+          return;
+        }
         isLiveActive = true;
         liveToken += 1;
         document.body.classList.add("live-playing");
@@ -1558,6 +1654,7 @@ if (playPromise !== undefined) {
         cameraTarget = null;
         $("subtitle").style.display = "none";
         $("subtitle").textContent = "";
+        hideSceneEvidence();
         for (const character of characters.values()) {
           scene.remove(character.object);
           world.removeRigidBody(character.body);

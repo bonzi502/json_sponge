@@ -409,6 +409,7 @@
   border: 1px solid #65bbb5;
   border-radius: 7px;
   overflow-wrap: anywhere;
+  display: none;
 }
 
 #sceneNotice[hidden],

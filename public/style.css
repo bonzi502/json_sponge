@@ -331,6 +331,15 @@
   grid-template-columns: repeat(3, 1fr); 
 }
 
+#sceneSearch {
+  flex: 3;
+  min-width: 0;
+}
+
+#searchScenes {
+  flex: 1;
+}
+
 .public-scene-card {
   display: grid;
   /*grid-template-rows: repeat(2, 120px); 

@@ -59,6 +59,7 @@ const activeAudios = [];
       let liveTimer = null;
       let liveToken = 0;
       let sceneNoticeTimer = null;
+      let publicSceneSummaries = [];
       const LIVE_ROTATION_MS = 30000;
       const cameraLookOffset = new THREE.Vector3(0, 1.5, 0);
       const cameraFollowOffset = new THREE.Vector3(10, 10.2, 3);
@@ -1052,7 +1053,7 @@ if (playPromise !== undefined) {
         return data;
       }
 
-      function renderPublicScenes(scenes) {
+      function renderPublicScenes(scenes, query = "") {
         const list = $("publicSceneList");
         list.replaceChildren();
 
@@ -1064,7 +1065,24 @@ if (playPromise !== undefined) {
           return;
         }
 
-        for (const scene of scenes) {
+        const normalizedQuery = query.trim().toLocaleLowerCase();
+        const matchingScenes = normalizedQuery
+          ? scenes.filter((scene) =>
+              `${scene.title} ${scene.description}`
+                .toLocaleLowerCase()
+                .includes(normalizedQuery),
+            )
+          : scenes;
+
+        if (!matchingScenes.length) {
+          const empty = document.createElement("p");
+          empty.className = "scene-list-empty";
+          empty.textContent = `No scenes found for "${query.trim()}".`;
+          list.appendChild(empty);
+          return;
+        }
+
+        for (const scene of matchingScenes) {
           const card = document.createElement("article");
           card.className = "public-scene-card";
 
@@ -1092,7 +1110,8 @@ if (playPromise !== undefined) {
       async function refreshPublicScenes() {
         try {
           const data = await requestPublicScene("/api/scenes");
-          renderPublicScenes(data.scenes);
+          publicSceneSummaries = data.scenes;
+          renderPublicScenes(publicSceneSummaries, $("sceneSearch").value);
         } catch (error) {
           const list = $("publicSceneList");
           list.replaceChildren();
@@ -1101,6 +1120,10 @@ if (playPromise !== undefined) {
           message.textContent = error.message;
           list.appendChild(message);
         }
+      }
+
+      function searchPublicScenes() {
+        renderPublicScenes(publicSceneSummaries, $("sceneSearch").value);
       }
 
       async function publishCurrentScene() {
@@ -1619,6 +1642,10 @@ if (playPromise !== undefined) {
       $("publishScene").onclick = publishCurrentScene;
       $("randomScene").onclick = playRandomScene;
       $("refreshScenes").onclick = refreshPublicScenes;
+      $("searchScenes").onclick = searchPublicScenes;
+      $("sceneSearch").addEventListener("keydown", (event) => {
+        if (event.key === "Enter") searchPublicScenes();
+      });
       $("toggleLive").onclick = () => {
         if (isLiveActive) stopLive();
         else startLive();

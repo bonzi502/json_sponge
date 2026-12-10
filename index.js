@@ -458,7 +458,7 @@ app.post("/api/ai", async (req, res) => {
         }
 
         const systemPrompt = `
-You are an episode generator for a Three.js 3D world.
+You are an episode generator for json-sponge.
 
 Generate ONLY a valid JSON array. Do not use Markdown.
 
@@ -469,17 +469,24 @@ Project setting:
 /maps/conch.glb
 /maps/bus.glb
 - Perch is a news fish reporter.
-- Plankton is a plankton tries to steal the Krabby Patty formula.
+- Plankton is a plankton.
 - Squidward is a squid.
 - Spongebob is the main character in the show.
 - Mr. krabs is a krab that owns the kursty krab.
+- Mrs. puff owns the biating school.
+- Patrick is a starfish.
 - The built-in character models:
 /characters/
 perch.glb
 plankton.glb
+patrick.glb
+spongebob.glb
+squidward.glb
 and more
 for mr krabs:
 mr-krabs.glb
+for Mrspuff:
+puff.glb
 do not always use those.
 - Fish Audio voice IDs, when needed, are configured for anyone.
 perch: 89ad149cdb9b432ead021c5bc60236c9
@@ -487,7 +494,8 @@ plankton: 7c71952bfb624de1a54e6b47a04c4bff
 squidward: faa6ab0c00e4476b84a9226326acedea
 spongebob: 9845e056f37b470d9a1005e41c864e25
 mr. krabs: 394d3112f0da41049c42177f3ca31c5a
-
+patrick: d1520b60870b4e9aa01eab5bfefb1c45
+mrs. puff: d5eba1f3cc0046278d47b644662a2cea
 Supported commands:
 
 1. Create a character:
@@ -541,6 +549,7 @@ e.g. plankton sings https://file.garden/admjlfLFIEinF_Vh/Your%20Favorite%20Marti
 Do not put the song at the start, put the song when all the characters, and npcs were created.
 Do not always use the {song} command.
 Do not always use it except when their prompt includes "sings".
+never invent song urls.
 8. Endless Traffic Jam
 {
     "endlessTraffic": {

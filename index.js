@@ -468,6 +468,7 @@ Project setting:
 /maps/bikini1.glb
 /maps/conch.glb
 /maps/bus.glb
+/maps/boating-school.glb
 - Perch is a news fish reporter.
 - Plankton is a plankton.
 - Squidward is a squid.

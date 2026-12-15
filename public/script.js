@@ -505,8 +505,8 @@ scene.add(sphere);*/
   });
         
         activeAudios.length = 0;
-        const songs = ["help", "buddies", "dime", "whale", "fear", "foe"];
-        const episong = ["SpongeBob Production Music Twelfth Street Rag", "SpongeBob Production Music The Rakehornpipe", "ukulele"];
+        const songs = ["help", "buddies", "dime", "funnypants", "fear", "foe"];
+        const episong = ["SpongeBob Production Music Twelfth Street Rag", "SpongeBob Production Music The Rakehornpipe", "ukulele", "SpongeBob Production Music Seaweed", "blues", "a"];
         const song = new Audio(`./music/${songs[Math.floor(Math.random()*songs.length)]}.mp3`);
         activeAudios.push(song);
         song.play();

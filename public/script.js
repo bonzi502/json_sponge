@@ -506,7 +506,7 @@ scene.add(sphere);*/
         
         activeAudios.length = 0;
         const songs = ["help", "buddies", "dime", "funnypants", "fear", "foe"];
-        const episong = ["SpongeBob Production Music Twelfth Street Rag", "SpongeBob Production Music The Rakehornpipe", "ukulele", "SpongeBob Production Music Seaweed", "blues", "SpongeBob Production Music Tomfoolery", "blues"];
+        const episong = ["SpongeBob Production Music Twelfth Street Rag", "SpongeBob Production Music The Rakehornpipe", "ukulele", "SpongeBob Production Music Seaweed", "SpongeBob Production Music Tomfoolery", "blues"];
         const song = new Audio(`./music/${songs[Math.floor(Math.random()*songs.length)]}.mp3`);
         activeAudios.push(song);
         song.play();
